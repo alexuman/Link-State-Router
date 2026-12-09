@@ -60,18 +60,34 @@ PASS  rebuild without obsolete routes
 9/9 cases passed
 ```
 
-```
-$ java --source 21 cpe.java 8080     # Terminal 1
-$ python3 TopologySimulator.py --port 8080  # Terminal 2
+On this five-router topology:
 
-PASS  initial tables (generation 1)
-PASS  generation 2: R4-R5 down
-PASS  generation 3: R2-R3 down
-PASS  generation 4: R5-R4 up
-PASS  generation 5: R2-R3 up
-PASS  generation 6: R2-R3 up
-PASS  generation 7: R4-R5 up
-PASS  rejection preserves installed state
+```
+R1 ──10── R2 ──20── R3
+ │                    │
+ 5                    5
+ │                    │
+R4 ───────15───────── R5
+```
+
+R1's forwarding entry for R3 across each topology transition:
+
+| Generation | Event         | Next Hop | Cost | Reachable |
+|-----------|---------------|----------|------|-----------|
+| 1         | INIT          | R4       | 25   | true      |
+| 2         | R4–R5 down    | R2       | 30   | true      |
+| 3         | R2–R3 down    | null     | null | false     |
+| 4         | R4–R5 up      | R4       | 25   | true      |
+| 5         | R2–R3 up      | R4       | 25   | true      |
+
+Generation 5 does not change R1's route to R3 — the lower-cost path through R4 is already installed — but the generation still advances because every accepted event publishes a new snapshot.
+
+End-to-end verification via the topology simulator:
+
+```sh
+java --source 21 cpe.java 8080          # Terminal 1
+python3 TopologySimulator.py --port 8080 # Terminal 2
+
 TCP baseline, failure, partition, recovery, rejection, and framing: PASS
 ```
 
